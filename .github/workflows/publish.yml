@@ -1,0 +1,56 @@
+name: Publish to PyPI
+
+# Runs when a GitHub release is published. Uploads with PyPI Trusted Publishing
+# (OIDC), so no PyPI API token is stored anywhere. One-time setup on PyPI:
+# project -> Settings -> Publishing -> add GitHub publisher
+# (owner mdicio, repo chessimg2pos, workflow publish.yml, environment pypi).
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Tag matches the package version
+        run: |
+          v=$(python -c "import re; print(re.search(r'\"(.+)\"', open('src/chessimg2pos/_version.py').read()).group(1))")
+          if [ "v$v" != "$GITHUB_REF_NAME" ]; then echo "tag $GITHUB_REF_NAME does not match version $v"; exit 1; fi
+      - name: Test
+        run: |
+          python -m pip install -e ".[dev]"
+          python -m pytest -q tests
+      - name: Build
+        run: |
+          python -m pip install build twine
+          python -m build
+          python -m twine check dist/*
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: dist
+          path: dist/
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/chessimg2pos/
+    permissions:
+      id-token: write  # Trusted Publishing; the only permission this job has
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3

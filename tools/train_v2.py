@@ -102,7 +102,7 @@ def main():
     base = [g["lr"] for g in opt.param_groups]
     step = 0
     if args.resume:
-        ck = torch.load(args.resume, map_location=dev, weights_only=False)
+        ck = torch.load(args.resume, map_location=dev, weights_only=True)  # never False: see v2/predictor.py
         board.load_state_dict(ck["board"])
         lsd = {k: v for k, v in ck["locator"].items() if loc.state_dict()[k].shape == v.shape}
         loc.load_state_dict(lsd, strict=False)  # a box locator can seed a corner locator

@@ -10,8 +10,21 @@ from .preprocess import (board_input, box_to_corners, corners_to_box, letterbox,
                          to_array)
 
 
+def _require_safe_torch():
+    # Before torch 2.6, even weights_only=True could be made to run code from
+    # a crafted file (CVE-2025-32434), so .pt files are not loaded there.
+    major, minor = (int(x) for x in torch.__version__.split("+")[0].split(".")[:2])
+    if (major, minor) < (2, 6):
+        raise ImportError(f"Loading .pt checkpoints needs torch>=2.6 (found {torch.__version__}): "
+                          'pip install -U "chessimg2pos[torch]"')
+
+
 def load_checkpoint(path, device="cpu"):
-    ck = torch.load(path, map_location=device, weights_only=False)
+    # A checkpoint is only dicts of configs and tensors, which PyTorch's
+    # restricted (weights-only) unpickler loads. Keep weights_only=True:
+    # with False, a .pt file can run arbitrary code when loaded (CWE-502).
+    _require_safe_torch()
+    ck = torch.load(path, map_location=device, weights_only=True)
     board = BoardNet(pretrained=False, **ck["board_config"])
     board.load_state_dict(ck["board"])
     loc = None

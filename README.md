@@ -104,6 +104,8 @@ results = pred.predict_batch(["a.png", "b.png", "c.png"])
 
 `load_predictor()` downloads the release weights (about 170 MB, once) to `~/.cache/chessimg2pos/`, or uses `$CHESSIMG2POS_V2_WEIGHTS` if set. `load_predictor("dir/")` uses a folder containing `board.onnx` and `locator.onnx`. `load_predictor("model.pt")` uses a training checkpoint with PyTorch (`pip install "chessimg2pos[torch]"`). `predict_fen(..., weights=...)` takes the same values.
 
+Checkpoints are loaded with PyTorch's weights-only loader (`torch>=2.6`), which refuses files that carry code. Model files are still input to complex parsers, so only use weights from sources you trust. The release download is checked against a pinned SHA-256. See [SECURITY.md](https://github.com/mdicio/chessimg2pos/blob/master/SECURITY.md) to report a vulnerability.
+
 ### Command line
 
 ```bash

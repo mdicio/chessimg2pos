@@ -1,4 +1,5 @@
 """Find or download v2 weights and build the best available predictor."""
+import hashlib
 import os
 import shutil
 import tempfile
@@ -8,6 +9,9 @@ import zipfile
 # package version so a code-only release (e.g. 0.2.1) reuses the same
 # download and cache; bump it only when you publish new weights.
 V2_WEIGHTS_VERSION = "0.2.0"
+# SHA-256 of that release's zip. The download is checked against it before
+# anything is extracted; update it whenever V2_WEIGHTS_VERSION changes.
+V2_ONNX_SHA256 = "920df90f3192cdcb8cd2e167ae1c54124d8cf54263ddf4b894b43534420fdb05"
 
 _RELEASE_BASE = "https://github.com/mdicio/chessimg2pos/releases/download"
 V2_ONNX_URL = f"{_RELEASE_BASE}/v{V2_WEIGHTS_VERSION}/chessimg2pos-v2-onnx.zip"
@@ -29,12 +33,19 @@ def download_v2_onnx(verbose=True):
     tmp = tempfile.mkdtemp(dir=os.path.dirname(CACHE))
     try:
         zpath = os.path.join(tmp, "v2.zip")
+        digest = hashlib.sha256()
         with requests.get(V2_ONNX_URL, stream=True, timeout=60) as r:
             if r.status_code != 200:
                 raise RuntimeError(f"Failed to download v2 weights (HTTP {r.status_code}): {V2_ONNX_URL}")
             with open(zpath, "wb") as f:
                 for chunk in r.iter_content(1 << 20):
                     f.write(chunk)
+                    digest.update(chunk)
+        if digest.hexdigest() != V2_ONNX_SHA256:
+            raise RuntimeError(
+                f"Downloaded v2 weights do not match the expected SHA-256, so they were not used: {V2_ONNX_URL}. "
+                "Try again; if it keeps happening, please open an issue."
+            )
         with zipfile.ZipFile(zpath) as z:
             z.extractall(tmp)
         os.remove(zpath)

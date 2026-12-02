@@ -38,8 +38,9 @@ dependencies = [
 dynamic = ["version"]
 
 [project.optional-dependencies]
-# training, ONNX export and .pt checkpoints (inference does not need it)
-torch = ["torch>=2.0.0", "torchvision>=0.15.0"]
+# training, ONNX export and .pt checkpoints (inference does not need it).
+# torch>=2.6: older versions can run code from a crafted .pt even with weights_only=True.
+torch = ["torch>=2.6", "torchvision>=0.21"]
 dev = ["pytest>=7"]
 
 [project.scripts]
